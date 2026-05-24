@@ -39,3 +39,11 @@ The code targets an old stack and **will not run on modern TensorFlow or scikit-
 
 - The `params` and `hps` names are module-level **globals** mutated by `Model.__init__` and read by `load_params` / `embd` / `mlstm` / `fc`. This is intentional given how `tf.get_variable(initializer=...)` works here; instantiating `Model` twice in one process is not supported as written.
 - `model/` holds the 15 pretrained weight arrays — these are the deliverable, do not regenerate or rename.
+
+## Token optimization for assistants
+
+The whole repo is small (two `.py` files, a README, weights). Read code aggressively, but don't burn context on the binary weights:
+
+- **Never `Read` files under `model/`.** They are `.npy` arrays — `2.npy`–`7.npy` are ~64MB each. `ls -la model/` is enough to confirm presence and sizes; the indices and shapes you need are already documented in `encoder.py:136-138` and the `HParams` block.
+- To inspect a weight, use `python -c "import numpy as np; a = np.load('model/2.npy'); print(a.shape, a.dtype)"` via Bash rather than dumping the array.
+- `encoder.py` is ~210 lines and `utils.py` is ~45 — prefer reading them whole over multiple ranged reads; you'll need the full file to reason about the variable-creation order anyway (see Architecture).
